@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cafe Menu — Filter & Night Mode</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --surface: #ffffff;
+      --text: #221c18;
+      --muted: #6b5e54;
+      --accent: #9c5a2b;
+      --accent-text: #ffffff;
+      --border: #e6dfd5;
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    }
+
+    body.night-mode {
+      --bg: #141210;
+      --surface: #1f1b18;
+      --text: #f5efe6;
+      --muted: #b5a89b;
+      --accent: #d4894a;
+      --accent-text: #141210;
+      --border: #332c26;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .price {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      margin-top: 0.5rem;
+    }
+
+    /* Popup Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .modal h2 {
+      margin-bottom: 1rem;
+      font-size: 1.25rem;
+    }
+
+    .field {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      margin-top: 1.25rem;
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Bean &amp; Crumb Cafe</h1>
+        <p style="color: var(--muted); font-size: 0.92rem;" id="activeFilterText">Showing: All items</p>
+      </div>
+      <div class="controls">
+        <button type="button" class="btn-primary" id="openFilterBtn">Filter Menu</button>
+        <button type="button" id="nightModeBtn">Night Mode</button>
+      </div>
+    </header>
+
+    <main class="menu-grid" id="menuGrid"></main>
+  </div>
+
+  <!-- Filter Popup -->
+  <div class="modal-backdrop" id="filterModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Filter Cafe Menu</h2>
+      <div class="field">
+        <label for="categorySelect">Category</label>
+        <select id="categorySelect">
+          <option value="all">All Categories</option>
+          <option value="coffee">Coffee</option>
+          <option value="tea">Tea</option>
+          <option value="pastry">Pastry</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="searchInput">Search by name</label>
+        <input type="text" id="searchInput" placeholder="e.g., Latte, Croissant..." />
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="resetFilterBtn">Reset</button>
+        <button type="button" class="btn-primary" id="applyFilterBtn">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const menuItems = [
+      { name: "Caramel Latte", price: "$4.50", category: "coffee", desc: "Espresso, steamed milk, caramel." },
+      { name: "Cold Brew", price: "$4.00", category: "coffee", desc: "Slow-steeped 18 hours, smooth finish." },
+      { name: "Matcha Latte", price: "$4.75", category: "tea", desc: "Ceremonial green tea & oat milk." },
+      { name: "Earl Grey", price: "$3.25", category: "tea", desc: "Bergamot black tea leaves." },
+      { name: "Butter Croissant", price: "$3.75", category: "pastry", desc: "Flaky, golden French pastry." },
+      { name: "Blueberry Muffin", price: "$3.50", category: "pastry", desc: "Baked fresh with wild blueberries." }
+    ];
+
+    const menuGrid = document.getElementById("menuGrid");
+    const filterModal = document.getElementById("filterModal");
+    const openFilterBtn = document.getElementById("openFilterBtn");
+    const applyFilterBtn = document.getElementById("applyFilterBtn");
+    const resetFilterBtn = document.getElementById("resetFilterBtn");
+    const categorySelect = document.getElementById("categorySelect");
+    const searchInput = document.getElementById("searchInput");
+    const activeFilterText = document.getElementById("activeFilterText");
+    const nightModeBtn = document.getElementById("nightModeBtn");
+
+    let currentCategory = "all";
+    let currentSearch = "";
+
+    function renderMenu() {
+      const filtered = menuItems.filter((item) => {
+        const matchesCategory = currentCategory === "all" || item.category === currentCategory;
+        const matchesSearch = item.name.toLowerCase().includes(currentSearch.trim().toLowerCase());
+        return matchesCategory && matchesSearch;
+      });
+
+      const catLabel = currentCategory === "all" ? "All" : currentCategory[0].toUpperCase() + currentCategory.slice(1);
+      const searchLabel = currentSearch.trim() ? ` matching "${currentSearch.trim()}"` : "";
+      activeFilterText.textContent = `Showing: ${catLabel}${searchLabel}`;
+
+      if (filtered.length === 0) {
+        menuGrid.innerHTML = `<p class="empty-msg">No menu items match your filter.</p>`;
+        return;
+      }
+
+      menuGrid.innerHTML = filtered
+        .map(
+          (item) => `
+          <article class="card">
+            <div class="card-top">
+              <h3>${item.name}</h3>
+              <span class="price">${item.price}</span>
+            </div>
+            <p style="color: var(--muted); font-size: 0.9rem;">${item.desc}</p>
+            <span class="tag">${item.category}</span>
+          </article>
+        `
+        )
+        .join("");
+    }
+
+    // Popup controls
+    openFilterBtn.addEventListener("click", () => {
+      filterModal.classList.add("open");
+      searchInput.focus();
+    });
+
+    applyFilterBtn.addEventListener("click", () => {
+      currentCategory = categorySelect.value;
+      currentSearch = searchInput.value;
+      filterModal.classList.remove("open");
+      renderMenu();
+    });
+
+    resetFilterBtn.addEventListener("click", () => {
+      currentCategory = "all";
+      currentSearch = "";
+      categorySelect.value = "all";
+      searchInput.value = "";
+      filterModal.classList.remove("open");
+      renderMenu();
+    });
+
+    filterModal.addEventListener("click", (e) => {
+      if (e.target === filterModal) filterModal.classList.remove("open");
+    });
+
+    // Night mode toggle with localStorage
+    function setNightMode(enabled) {
+      document.body.classList.toggle("night-mode", enabled);
+      nightModeBtn.textContent = enabled ? "Day Mode" : "Night Mode";
+      localStorage.setItem("cafeNightMode", enabled ? "1" : "0");
+    }
+
+    nightModeBtn.addEventListener("click", () => {
+      const isNight = !document.body.classList.contains("night-mode");
+      setNightMode(isNight);
+    });
+
+    if (localStorage.getItem("cafeNightMode") === "1") {
+      setNightMode(true);
+    }
+
+    renderMenu();
+  </script>
+</body>
+</html>
